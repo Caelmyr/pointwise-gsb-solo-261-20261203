@@ -6,6 +6,7 @@
 <title>BeadRadiance · Angular scattering workbench</title>
 <link rel="stylesheet" href="/static/bench.css">
 <script src="/static/bench.js" defer></script>
+<script src="/static/o05.js" defer></script>
 </head>
 <body>
 <header class="header">
@@ -50,6 +51,22 @@
     </div>
     <div id="metrics" class="metrics"></div>
     <details class="inspector"><summary>Measured values and independent evidence</summary><pre id="details"></pre></details>
+  </section>
+  <section class="panel o05-panel" aria-label="O05 cuvette orientation work card">
+    <div class="panel-header"><div><h2>O05 · Original azimuth orientation &amp; modulation — separate window direction (F) from material orientation (M)</h2><p>Same-pool starting original plus independent rotated-pool originals, each with its own dark, empty cell, incident monitor and mask. One term rotates with the encoded coupon angle; the instrument window term stays in instrument coordinates. Inner 31–47° spherical reference needs |M| ≤ 0.08; outer 67–89° directional demo needs |M| ≥ 0.18 and a resolved axis. The same-station scale gate needs ≥ 1.00 mg/s.</p></div>
+      <div class="actions">
+        <label class="visually-hidden" for="o05Select">Force selected ring or window</label>
+        <select id="o05Select"><option value="">Auto · primary orientation</option><option value="rot68">Force c14-rot68 / outer</option><option value="rot31">Force c14-rot31 / inner</option></select>
+        <button id="o05Run" class="main-action">Run O05 work-card</button>
+        <button id="o05Save" disabled>Save finding</button>
+      </div>
+    </div>
+    <div class="status" id="o05Status" role="status" aria-live="polite">Checking the O05 input directory…</div>
+    <div id="o05Cards" class="metrics" style="margin:12px 0"></div>
+    <details class="inspector" open><summary>Save finding receipt · F / M / true axis / scale ledger / pending items</summary><pre id="o05Report">Run the O05 work-card comparison to separate the instrument window second-order term from the pool-liquid material term.</pre></details>
+    <div class="library o05-saved" style="grid-template-columns:1fr auto; margin-top:14px">
+      <div class="remember"><h2>Saved O05 findings</h2><select id="o05Saved" aria-label="Stored O05 finding"></select><button id="o05Reopen" disabled>Reopen</button></div>
+    </div>
   </section>
   <section class="panel library" id="library" aria-label="Saved findings">
     <div class="remember"><h2>Saved findings</h2><select id="saved" aria-label="Stored finding"></select><button id="reopen" disabled>Reopen</button></div>

@@ -1,5 +1,6 @@
 """Offline browser endpoints for maintained angle-resolved bead scattering."""
 from io import BytesIO
+import json
 import os
 from pathlib import Path
 import re
@@ -8,13 +9,32 @@ from flask import Flask, Response, request, send_file, send_from_directory
 from werkzeug.exceptions import BadRequest, RequestEntityTooLarge
 
 from beadradiance_examples import teaching
-from . import camera_files, display, exchange, operations, reporting
-from .native import InputError, MAX_ZIP, compact_json, int_value, key_value, npy_bytes, object_value
+from . import camera_files, cuvette_orientation, display, exchange, operations, reporting
+from .native import InputError, MAX_ZIP, compact_json, digest, int_value, key_value, npy_bytes, object_value
 from .storage import Library, LibraryError, MissingRecord
 
 STATIC=Path(__file__).resolve().parent.parent/'static'
+REPO_ROOT=STATIC.parent
 CAPTURE=re.compile(r'^cap-[a-f0-9]{28}$')
 RESULT=re.compile(r'^run-[a-f0-9]{28}$')
+O05_FINDING=re.compile(r'^o05f-[a-f0-9]{28}$')
+
+
+def o05_inputs_root():
+    """Locate the inert O05 originals: explicit env, CWD data dir, or repo data dir."""
+    candidates=[]
+    configured=os.environ.get('BEADRADIANCE_O05_INPUTS')
+    if configured:
+        candidates.append(Path(configured))
+    candidates.append(Path.cwd()/'data'/'cuvette-orientation-inputs')
+    candidates.append(REPO_ROOT/'data'/'cuvette-orientation-inputs')
+    for candidate in candidates:
+        try:
+            if candidate.is_dir() and list(candidate.glob('c*-*.zip')):
+                return candidate
+        except OSError:
+            continue
+    return candidates[-1]
 
 
 def panel(value,status=200):
@@ -246,6 +266,64 @@ def create_app(folder=None):
         receipt=exchange.inspect_evidence(upload(exchange.MAX_EXCHANGE))
         saved,reused=lib.restore(receipt)
         return panel(saved|{'reused':reused},200 if reused else 201)
+
+    @app.get('/api/o05/workcard')
+    def o05_workcard():
+        import zipfile
+        root=o05_inputs_root()
+        inventory=[]
+        for path in sorted(root.glob('*.zip')):
+            meta={'file':path.name,'bytes':path.stat().st_size,'sha256':digest(path.read_bytes())}
+            try:
+                with zipfile.ZipFile(path) as archive:
+                    manifest=json.loads(archive.read('observation.json').decode('utf-8-sig'))
+                meta.update({'visit':manifest.get('visit'),'specimen':manifest.get('specimen'),
+                             'title':manifest.get('title'),
+                             'physical_coupon_rotation_deg':manifest.get('physical_coupon_rotation_deg')})
+            except (OSError, KeyError, ValueError):
+                meta['manifest_error']=True
+            inventory.append(meta)
+        scale=root/'接液秤原码.csv'
+        return panel({'inputs_directory':str(root),'work_card_present':(root/'工卡.md').exists(),
+                      'scale_csv_present':scale.exists(),'scale_csv':scale.name if scale.exists() else None,
+                      'windows':cuvette_orientation.WINDOW_SPECS,
+                      'thresholds':{'min_azimuth_points':cuvette_orientation.MIN_AZIMUTH_POINTS,
+                                    'min_common_columns':cuvette_orientation.MIN_COMMON_COLUMNS,
+                                    'flow_min_mg_s':1.00},'inventory':inventory})
+
+    @app.post('/api/o05/evaluate')
+    def o05_evaluate():
+        choice=request.get_json(silent=True) or {}
+        root=choice.get('inputs_dir') or str(o05_inputs_root())
+        if not isinstance(root,str) or not root.strip():
+            raise InputError('Choose the O05 inputs directory.')
+        options=choice.get('options')
+        if options is not None and not isinstance(options,dict):
+            raise InputError('O05 settings must be an object.')
+        finding=cuvette_orientation.evaluate_workcard(
+            root,select=choice.get('select') or None,
+            shift_batch=choice.get('shift_batch') or None,options=options,
+            scale_csv=choice.get('scale_csv') or None)
+        return panel(finding,200)
+
+    @app.post('/api/o05/save')
+    def o05_save():
+        choice=object_value(request.get_json(silent=False),'O05 saved finding')
+        finding=choice.get('finding')
+        if not isinstance(finding,dict) or finding.get('format')!='beadradiance-o05-finding/1':
+            raise InputError('Provide the O05 finding document returned by /api/o05/evaluate.')
+        stored=cuvette_orientation.save_finding_document(lib.path.parent,finding)
+        return panel(stored,201)
+
+    @app.get('/api/o05/findings')
+    def o05_findings():
+        return panel({'findings':cuvette_orientation.list_finding_documents(lib.path.parent)})
+
+    @app.get('/api/o05/findings/<identity>')
+    def o05_finding(identity):
+        if not O05_FINDING.fullmatch(identity):
+            raise InputError('Choose a valid O05 saved finding.')
+        return panel(cuvette_orientation.load_finding_document(lib.path.parent,identity))
 
     return app
 
