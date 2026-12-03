@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeadRadiance · Angular scattering workbench</title>
+<link rel="stylesheet" href="/static/bench.css">
+<script src="/static/bench.js" defer></script>
+</head>
+<body>
+<header class="header">
+  <div class="brand" aria-label="BeadRadiance"><span class="brand-icon" aria-hidden="true"></span><span>BeadRadiance</span></div>
+  <nav class="modes" aria-label="Workspace"><a href="#measurement" class="current">Measurement</a><a href="#library">Saved findings</a></nav>
+  <div class="imports"><label class="upload" for="nativeFile">Import observation</label><input id="nativeFile" type="file" accept=".zip" hidden><label class="upload" for="cameraFile">Import raw PNGs</label><input id="cameraFile" type="file" accept=".zip" hidden></div>
+</header>
+<main class="workspace" id="measurement">
+  <section class="configuration" aria-label="Measurement input">
+    <header class="bench-head"><div><h1>Angular scattering</h1><p id="provenance">Open an original scattering acquisition.</p></div>
+      <div class="sample-tools"><label class="visually-hidden" for="sample">Teaching observation</label><select id="sample"></select><button id="openSample">Open example</button></div></header>
+    <div class="controls">
+      <label for="primary">Acquisition<select id="primary"></select></label>
+      <label for="state">Wavelength and polarization<select id="state"></select></label>
+      <label for="operation">Measurement<select id="operation"></select></label>
+      <label for="independent">Independent original<select id="independent"></select></label>
+      <button id="measure" class="main-action">Measure</button>
+    </div>
+    <p id="methodHelp" class="method-help"></p>
+    <details class="options"><summary>Measurement settings</summary><label for="settings">Additional physical parameters (JSON)</label><textarea id="settings" spellcheck="false" rows="4">{}</textarea></details>
+    <div class="status" id="status" role="status" aria-live="polite">Loading local library…</div>
+  </section>
+  <section class="image-pair" aria-label="Native and measured image">
+    <article class="panel image-panel">
+      <div class="panel-header"><div><h2>Original detector</h2><p id="frameClock">Recorded angular detector exposure</p></div><label class="check"><input id="mask" type="checkbox" checked>Show mask</label></div>
+      <div class="native-controls"><label for="family">Frame family<select id="family"></select></label><label for="frame">Original frame<select id="frame"></select></label></div>
+      <div class="raster"><img id="nativeImage" alt="Native detector exposure" hidden><div id="emptyNative" class="image-empty">No original loaded</div><span id="nativePin" class="pin" hidden></span></div>
+      <output id="nativePoint" class="point">Click a pixel to read the original code and sample coordinates.</output>
+      <div class="links"><a id="originalZip">Original ZIP</a><a id="nativeTrace">Pixel sequence</a><a id="nativeCutout">Original cutout</a><a id="cameraSequence">Raw PNG ZIP</a></div>
+    </article>
+    <article class="panel image-panel">
+      <div class="panel-header"><div><h2>Measured image</h2><p id="resultName">Native optical measurement</p></div><label class="visually-hidden" for="layer">Numerical layer</label><select id="layer"></select></div>
+      <div class="legend"><span id="min">—</span><span id="legendTrack" class="color-scale"></span><span id="max">—</span></div>
+      <div class="raster"><img id="resultImage" alt="Measured physical image" hidden><div id="emptyResult" class="image-empty">Run a measurement to display data</div><span id="resultPin" class="pin" hidden></span></div>
+      <output id="resultPoint" class="point">Click a measured pixel to read its value and actual support.</output>
+      <div class="links"><a id="resultCSV">Numerical cells CSV</a><a id="domainCSV">Measurement report</a><a id="analysisZip">Analysis ZIP</a></div>
+    </article>
+  </section>
+  <section class="panel receipt" aria-label="Measurement receipt">
+    <div class="panel-header"><div><h2>Measurement receipt</h2><p id="receiptName">No current measurement</p></div>
+      <div class="actions"><button id="save" disabled>Save finding</button><button id="reproduce" disabled>Reproduce</button><a id="evidenceZip" class="button" aria-disabled="true">Evidence ZIP</a></div>
+    </div>
+    <div id="metrics" class="metrics"></div>
+    <details class="inspector"><summary>Measured values and independent evidence</summary><pre id="details"></pre></details>
+  </section>
+  <section class="panel library" id="library" aria-label="Saved findings">
+    <div class="remember"><h2>Saved findings</h2><select id="saved" aria-label="Stored finding"></select><button id="reopen" disabled>Reopen</button></div>
+    <div class="restore"><h2>Evidence exchange</h2><label for="evidenceFile" class="upload">Choose evidence ZIP</label><input id="evidenceFile" type="file" accept=".zip" hidden><button id="restore" disabled>Verify and restore</button></div>
+  </section>
+</main>
+</body>
+</html>

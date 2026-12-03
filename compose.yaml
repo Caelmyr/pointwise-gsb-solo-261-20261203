@@ -1,0 +1,17 @@
+name: beadradiance-264
+services:
+  workbench:
+    build: .
+    image: beadradiance:264
+    network_mode: bridge
+    init: true
+    ports:
+      - "127.0.0.1:${BEADRADIANCE_HOST_PORT:-20664}:8080"
+    environment:
+      BEADRADIANCE_DATA: /data
+      OPENBLAS_NUM_THREADS: '1'
+    volumes:
+      - measurements:/data
+volumes:
+  measurements:
+    name: ${BEADRADIANCE_VOLUME:-beadradiance-264-data}
